@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+        color: white;
+
+        /*  ⭐ FONDO RESTAURADO  ⭐ */
+        background: radial-gradient(circle at top, #0a0f29, #000);
+
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        height: 100%;
+    }
+
+    .container {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 14px;
+        padding: 10px 14px;
+        width: 100%;
+    }
+
+    svg {
+        width: 90px;
+        height: 90px;
+    }
+
+    .text {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 6px;
+        font-size: 16px;
+        line-height: 1.2;
+    }
+
+    .small {
+        font-size: 13px;
+        opacity: 0.7;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- 🌕 LUNA A LA IZQUIERDA -->
+    <svg viewBox="-80 -80 160 160">
+
+        <!-- MÁSCARA: controla qué parte de la luz se ve -->
+        <mask id="faseMask">
+            <rect x="-80" y="-80" width="160" height="160" fill="black"/>
+            <circle id="maskLight" cx="0" cy="0" r="70" fill="white" />
+            <circle id="maskShadow" cx="0" cy="0" r="70" fill="black"/>
+        </mask>
+
+        <!-- LUZ total -->
+        <circle cx="0" cy="0" r="70" fill="white" />
+
+        <!-- SOMBRA visible -->
+        <circle cx="0" cy="0" r="70" fill="black" mask="url(#faseMask)" opacity="0.85" />
+
+    </svg>
+
+    <!-- 📄 TEXTO DERECHA -->
+    <div class="text">
+        <div id="faseTxt"></div>
+        <div id="siguiente" class="small"></div>
+    </div>
+
+</div>
+
+<script>
+// ----------------- CÁLCULO ASTRONÓMICO -----------------
+
+function diasDesdeEpoca(date) {
+    const epoch = new Date(Date.UTC(2000, 0, 6, 18, 14));
+    return (date - epoch) / 86400000;
+}
+
+function iluminacionLunar(date) {
+    const sinodic = 29.53058867;
+    const dias = diasDesdeEpoca(date);
+    const fase = (dias / sinodic) % 1;
+    const iluminacion = (1 - Math.cos(2 * Math.PI * fase)) / 2;
+    return { fase, iluminacion };
+}
+
+function tendencia(fase) {
+    return fase < 0.5 ? "▲" : "▼";
+}
+
+function siguienteLunaLlena(date) {
+    const sinodic = 29.53058867;
+    const objetivo = 14.765;
+    let dias = diasDesdeEpoca(date);
+    let f = dias % sinodic;
+
+    if (f > objetivo)
+        return new Date(date.getTime() + (sinodic - f + objetivo) * 86400000);
+    else
+        return new Date(date.getTime() + (objetivo - f) * 86400000);
+}
+
+function formatearFecha(date) {
+    return date.toLocaleDateString("es-ES", {
+        weekday: "short",
+        day: "numeric",
+        month: "short"
+    });
+}
+
+// ----------------- RENDER -----------------
+
+const hoy = new Date();
+const { fase, iluminacion } = iluminacionLunar(hoy);
+const porcentaje = (iluminacion * 100).toFixed(0);
+
+document.getElementById("faseTxt").textContent =
+    `${porcentaje}% iluminado ${tendencia(fase)}`;
+
+document.getElementById("siguiente").textContent =
+    `Próx. llena: ${formatearFecha(siguienteLunaLlena(hoy))}`;
+
+// ----------------- GEOMETRÍA REAL DE LA LUNA -----------------
+
+const R = 70;
+const ang = 2 * Math.PI * fase;
+
+// Desplazamiento horizontal físico del círculo de sombra
+const offset = Math.cos(ang) * R;
+
+document.getElementById("maskShadow").setAttribute("cx", offset);
+</script>
+
+</body>
+</html>
